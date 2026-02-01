@@ -4,46 +4,50 @@ import numpy as np
 from matplotlib.colors import ListedColormap
 from matplotlib.patches import Patch
 import torch
+from terramesh import statistics
 
+COLORS = ['#000000', '#FF0000', '#00FF00', '#0000FF', '#FFFF00', 
+               '#FF00FF', '#00FFFF', '#FFA500', '#800080', '#FFC0CB']
+LABELS = ['NoData',     'Water',        'Trees',    'F-Vegetation', 'Crops',
+            'BuiltArea',  'BareGround',   'SnowIce',  'Clouds',       'Rangeland']
 
-def show_rgb(img: torch.Tensor):
-    img = img.detach()
-    img = to_pil_image(img)
-    plt.figure(figsize=(4,4))
-    plt.imshow(np.asarray(img))
-    plt.xticks([])
-    plt.yticks([])
-    plt.axis('off')
-    plt.show()
+CMAP = ListedColormap(COLORS)
 
-def show_lulc(lulc_data: torch.Tensor, alpha=1):
+def normalize(img,mean,std):
+    for i in range(img.shape[0]):
+        min_value = mean[i] - 2 * std[i]
+        max_value = mean[i] + 2 * std[i]
+        img[i] = (img[i] - min_value) / (max_value - min_value) * 255.0
+        img[i] = np.clip(img[i], 0, 255).astype(np.uint8)
+    return img
+
+def get_s2_img(data: np.array):
     """
-    Visualize LULC class values with different colors.
-    
-    Args:
-        lulc_data: torch.Tensor of shape [256, 256] with class values 0-9
-        alpha: transparency level (default 0.5)
+    Prepare S2 image for plotting.
+    If data has 3 bands, return as-is.
+    Otherwise, select bands 3,2,1 (B4,B3,B2) and normalize using statistics.
     """
-    # Define colors for classes 0-9
-    colors = ['#000000', '#FF0000', '#00FF00', '#0000FF', '#FFFF00', 
-              '#FF00FF', '#00FFFF', '#FFA500', '#800080', '#FFC0CB']
-    labels = ['NoData',     'Water',        'Trees',    'F-Vegetation', 'Crops',
-              'BuiltArea',  'BareGround',   'SnowIce',  'Clouds',       'Rangeland']
+    if data.shape[0] == 3:
+        rgb = data
+        return np.transpose(rgb, (1, 2, 0))
     
-    lulc_array = lulc_data.cpu().numpy()
+    # Select bands 3,2,1 for RGB (adjust indices if needed)
+    rgb = data[[3, 2, 1], :, :]  # shape: (3, H, W)
+   
+    mean = statistics['mean']['S2L2A'][1:4][::-1] # shape: (3,)
+    std = statistics['std']['S2L2A'][1:4][::-1]    # shape: (3,)
+
+    rgb = normalize(rgb,mean,std)
+    return np.transpose(rgb, (1, 2, 0))
+
+def get_s1_img(data: np.array):
+    """
+    Prepare S1 image for plotting.
+    Normalize each band using mean and std from statistics.
+    """
+    mean = statistics['mean']['S1RTC']  # shape: (number of S1 bands,)
+    std = statistics['std']['S1RTC']
     
-    # Create colormap
-    cmap = ListedColormap(colors)
-    
-    # Create figure and plot
-    plt.figure(figsize=(4,4))
-    im = plt.imshow(lulc_array, cmap=cmap, vmin=0, vmax=9, alpha=alpha)
-    
-    # Create legend
-    legend_elements = [Patch(facecolor=c, label=l) for c,l in zip(colors,labels)]
-    plt.legend(handles=legend_elements, loc='upper left', bbox_to_anchor=(1, 1), fontsize=8)
-    plt.xticks([])
-    plt.yticks([])
-    plt.axis('off')
-    plt.tight_layout()
-    plt.show()
+    # # Normalize each band
+    img = normalize(data,mean,std)
+    return img[1]

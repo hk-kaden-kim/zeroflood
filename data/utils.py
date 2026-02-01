@@ -100,7 +100,9 @@ def extract_mask_aoi(
     )
 
     mask = aligned > threshold
-    
+
+    del mask_data, aligned
+
     return mask
 
 def utm_crs_from_lonlat(lon, lat):
@@ -120,6 +122,11 @@ def calculate_iou(mask1, mask2):
     iou = intersection / union if union > 0 else 0
     return iou
 
+def calculate_FP(truth, pred):
+    # Count False Positive pixels
+    fp = np.logical_and(pred == 1, truth == 0).sum()
+    return fp
+
 def save_to_zarr(data, out_dir, lat, lon, crs, x, y, time):
     ds = xr.Dataset(
         data_vars={
@@ -136,7 +143,11 @@ def save_to_zarr(data, out_dir, lat, lon, crs, x, y, time):
     )
 
     store = zarr.storage.ZipStore(f"{out_dir}.zip", mode="w")
-    ds.to_zarr(store, mode="w", consolidated=True)
+    ds.to_zarr(
+        store, 
+        mode="w", 
+        consolidated=True
+        )
     store.close()
 
 def process(
@@ -156,7 +167,7 @@ def process(
         writer = csv.writer(csv_file)
         writer.writerow([
             'keys', 'S1_time', 'S2_time', 
-            'LULC_1', 'LULC_7', 'LULC_8', 'F_MASK',
+            'LULC_1', 'FloodRisk', 'FloodRisk-Water',
             'lon', 'lat', 'x0', 'y0', 'EPSG'
             ])
 
@@ -178,9 +189,10 @@ def process(
     )
     dataloader = DataLoader(dataset, 
                             batch_size=None, 
-                            num_workers=1, 
-                            persistent_workers=True, 
-                            prefetch_factor=1)
+                            num_workers=4,              # NOTE: Match with cpus-per-task in slurm script
+                            persistent_workers=True,  
+                            prefetch_factor=1         
+                            )
 
     # Load and process samples
     sample_count = 0
@@ -248,7 +260,7 @@ def process(
         )
         water_iou = calculate_iou(water_mask, LULC == 1)
         if water_iou < 0.5:
-            print(f"Skipping... {keys} - Low water mask IoU: {water_iou} < 0.5")
+            print(f"Skipping... {keys} - Low water mask IoU: {water_iou:.3f} < 0.5")
             continue
 
         flood_mask = extract_mask_aoi(
@@ -276,7 +288,7 @@ def process(
                 out_sub_dir = out_dir / tag
                 out_sub_dir.mkdir(parents=True, exist_ok=True)
                 save_to_zarr(data, out_sub_dir / f"{keys}.zarr", lat, lon, crs, x, y, timestamp)
-
+                
         if save_metadata:
             # write ordered row to CSV
             writer.writerow(
@@ -284,14 +296,14 @@ def process(
                     keys,
                     timestamp_to_str(time_S1RTC),
                     timestamp_to_str(time_S2L2A),
-                    lulc_water,
-                    lulc_snow_ice,
-                    lulc_clouds,
-                    np.count_nonzero(flood_mask),
+                    lulc_water, np.count_nonzero(flood_mask),
+                    calculate_FP((LULC==1), flood_mask).item(),
                     lon, lat, x[0], y[0], crs
                 ]
             )
 
+        del S1RTC, S2L2A, RGB, LULC, flood_mask, water_mask, spurious_mask
+        
         sample_count += 1
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
