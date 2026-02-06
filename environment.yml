@@ -12,11 +12,13 @@ dependencies:
       - torch
       - torchvision
       - numpy
+      - scikit-learn
       - matplotlib
       - huggingface_hub
       - rasterio
       - xarray
       - geopandas
+      - cartopy
       - webdataset
       - albumentations
       - fsspec

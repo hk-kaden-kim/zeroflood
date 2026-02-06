@@ -24,7 +24,7 @@ if __name__ == "__main__":
     root = args.root
 
     if args.split == 'all':
-        splits = ['train', 'val']
+        splits = ['val', 'train']
     else:
         splits = [args.split]
 
@@ -32,6 +32,6 @@ if __name__ == "__main__":
 
         process(
             split, root, 
-            # max_samples=13,
+            # max_samples=3,
             save_img=True,
             save_metadata=True)
