@@ -11,9 +11,13 @@ dependencies:
   - pip:
       - torch
       - torchvision
+      - lightning
+      - torchgeo
+      - terratorch
       - numpy
       - scikit-learn
       - matplotlib
+      - pillow
       - huggingface_hub
       - rasterio
       - xarray

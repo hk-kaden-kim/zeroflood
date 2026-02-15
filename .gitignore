@@ -1,6 +1,6 @@
 __pycache__
-_*
-*.sh
+# _*
+# *.sh
 predictions
 .ipynb_checkpoints
 # archive
@@ -8,3 +8,4 @@ predictions
 sen1floods11
 *.err
 *.out
+outcome

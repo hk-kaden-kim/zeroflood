@@ -12,9 +12,9 @@ parser = argparse.ArgumentParser(
 parser.add_argument(
     "--dataset",
     "-d",
-    choices=["TerraMesh", "LISFLOOD", "ALL"],
-    default="ALL",
-    help="Which dataset to download: TerraMesh, LISFLOOD, or ALL (default).",
+    choices=["TerraMesh", "LISFLOOD", "all"],
+    default="all",
+    help="Which dataset to download: TerraMesh, LISFLOOD, or all (default).",
 )
 
 parser.add_argument(
