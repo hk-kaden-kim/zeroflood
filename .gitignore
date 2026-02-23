@@ -9,3 +9,5 @@ sen1floods11
 *.err
 *.out
 outcome
+_archive
+*_tmp
