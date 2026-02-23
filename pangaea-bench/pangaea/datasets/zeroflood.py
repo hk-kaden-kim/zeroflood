@@ -95,6 +95,7 @@ class ZeroFlood(RawGeoFMDataset):
         data = ds['bands'].values
 
         return data
+    
     def __getitem__(self, index):
         """Returns the i-th item of the dataset.
 

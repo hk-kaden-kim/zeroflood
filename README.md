@@ -31,17 +31,18 @@ To do so, install required packages in `environment.yaml`.
 
 1. First clone the Pangaea repository. We recommend to use **mamba/micromamba** for faster installation.
     ```
-    $ micromamba env create -f new_environment.yaml
+    $ micromamba env create -f environment.yaml
     ```
 2. After then, clone the Pangaea repository and move the files in `./pangaea-bench/*` to the corresponding location.
     ```
-    $ cd PATH/TO/FOLDER
+    $ cd ..
     $ git clone https://github.com/VMarsocci/pangaea-bench.git
-    $ cp -r PATH/TO/ZEROFLOOD/pangaea-bench PATH/TO/PANGAEA
+    $ cp -r ./ZeroFlood/pangaea-bench ./
     ```
 3. Lastly, install the Pangaea-benchmark code repository as a development package.
     ```
-    $ micromamba activate pangaea-bench
+    $ micromamba activate zeroflood
+    $ cd ./pangaea-bench
     $ pip install --no-build-isolation --no-deps -e .
     ```
 

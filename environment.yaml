@@ -1,6 +1,6 @@
 # EDITTED: Clean-up to resolve the dependancy issue (+ albumentataions for GFM: TerraMind)
 
-name: pangaea-bench
+name: zeroflood
 
 channels:
   - conda-forge
@@ -27,6 +27,7 @@ dependencies:
   - rasterio
   - rioxarray
   - zarr
+  - cartopy
 
   # Vision / ML
   - albumentations
